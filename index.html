@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор Договора: Дизайн-проект</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; color: #111827; }
+        
+        /* Стили для имитации листа А4 и печати */
+        .a4-page { 
+            width: 100%; max-width: 210mm; margin: 0 auto; background: white; 
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); 
+            padding: 20mm; font-size: 11pt; line-height: 1.5; text-align: justify;
+        }
+        
+        .contract-section { margin-bottom: 1rem; }
+        .contract-title { font-weight: bold; margin-top: 1.5rem; margin-bottom: 0.5rem; text-transform: uppercase; font-size: 11pt; }
+        .contract-text { margin-bottom: 0.5rem; }
+        
+        @media print {
+            body { background: white; padding: 0; margin: 0; }
+            .no-print { display: none !important; }
+            .a4-page { box-shadow: none; padding: 0; width: 100%; max-width: 100%; }
+            #app { padding: 0 !important; }
+            .page-break-avoid { page-break-inside: avoid; }
+        }
+        
+        /* Кастомные чекбоксы */
+        .checkbox-label { display: flex; align-items: flex-start; cursor: pointer; gap: 0.75rem; }
+        input[type="checkbox"] { width: 1.25rem; height: 1.25rem; margin-top: 0.125rem; accent-color: #000; cursor: pointer; }
+        
+        /* Анимации */
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(10px); }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+<div id="app" class="p-4 md:p-8 flex flex-col items-center pb-20">
+
+    <!-- Хедер (Скрыт при печати) -->
+    <div class="w-full max-w-4xl mb-8 no-print text-center">
+        <h1 class="text-3xl font-bold tracking-tight text-gray-900 mb-2">Генератор PRO-Договора</h1>
+        <p class="text-gray-500 mb-6">Автоматическое составление детализированного договора на дизайн-проект</p>
+        <div class="flex justify-center items-center gap-3 text-sm font-medium">
+            <span :class="step >= 1 ? 'text-black bg-gray-200 px-3 py-1 rounded-full' : 'text-gray-400'">1. Дизайнер</span>
+            <span class="text-gray-300">→</span>
+            <span :class="step >= 2 ? 'text-black bg-gray-200 px-3 py-1 rounded-full' : 'text-gray-400'">2. Заказчик</span>
+            <span class="text-gray-300">→</span>
+            <span :class="step === 3 ? 'text-white bg-black px-3 py-1 rounded-full shadow-md' : 'text-gray-400'">3. Договор</span>
+        </div>
+    </div>
+
+    <!-- ШАГ 1: ДАННЫЕ ДИЗАЙНЕРА -->
+    <transition name="fade" mode="out-in">
+    <div v-if="step === 1" class="w-full max-w-3xl bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden no-print">
+        <div class="p-6 md:p-8">
+            <h2 class="text-xl font-semibold mb-6">Шаг 1: Настройки Исполнителя</h2>
+            <form @submit.prevent="goToStep2" class="space-y-6">
+                
+                <!-- Реквизиты Основного исполнителя -->
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                    <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">Данные основного Исполнителя</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><label class="block text-sm font-medium mb-1">ФИО Исполнителя 1</label><input v-model="d.name" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                        <div><label class="block text-sm font-medium mb-1">ИНН (самозанятого)</label><input v-model="d.inn" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                        <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Паспортные данные</label><input v-model="d.passport" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none" placeholder="Серия, номер, кем и когда выдан, код подр., адрес регистрации"></div>
+                        <div><label class="block text-sm font-medium mb-1">Номер счета для оплаты</label><input v-model="d.bankAccount" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                        <div><label class="block text-sm font-medium mb-1">БИК Банка</label><input v-model="d.bankBik" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                    </div>
+                </div>
+
+                <!-- Соавтор -->
+                <label class="checkbox-label p-4 border border-gray-200 rounded-xl hover:bg-gray-50 transition">
+                    <input v-model="d.hasCoDesigner" type="checkbox">
+                    <div>
+                        <span class="block text-sm font-medium">Добавить второго исполнителя (соавтора / партнера)</span>
+                        <span class="block text-xs text-gray-500">В договоре вы будете выступать совместно на стороне "Исполнителя"</span>
+                    </div>
+                </label>
+
+                <!-- Реквизиты Второго исполнителя -->
+                <div v-if="d.hasCoDesigner" class="p-4 bg-blue-50 rounded-xl border border-blue-100">
+                    <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wider mb-4">Данные второго Исполнителя</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><label class="block text-sm font-medium mb-1">ФИО Исполнителя 2</label><input v-model="d.name2" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></div>
+                        <div><label class="block text-sm font-medium mb-1">ИНН (самозанятого)</label><input v-model="d.inn2" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></div>
+                        <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Паспортные данные</label><input v-model="d.passport2" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></div>
+                    </div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Финансы и условия -->
+                <div class="space-y-4">
+                    <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Финансы и этапы работы</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Общая стоимость проекта (руб.)</label>
+                        <input v-model.number="d.price" type="number" required class="w-full md:w-1/2 p-2.5 border border-gray-300 rounded-lg text-lg font-bold focus:ring-2 focus:ring-black outline-none" placeholder="150000">
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-4">
+                        <label class="checkbox-label">
+                            <input v-model="d.splitPayment" type="checkbox">
+                            <div>
+                                <span class="block text-sm font-medium">Разбить оплату на 3 этапа</span>
+                                <span class="block text-xs text-gray-500">По умолчанию 100% предоплата</span>
+                            </div>
+                        </label>
+                        
+                        <div v-if="d.splitPayment">
+                            <div class="grid grid-cols-3 gap-2 mt-2">
+                                <div><label class="text-xs text-gray-500 font-medium">Аванс %</label><input v-model.number="d.advPct" type="number" class="w-full p-2 border border-gray-300 rounded-md text-center"></div>
+                                <div><label class="text-xs text-gray-500 font-medium">Эскиз/Планировка %</label><input v-model.number="d.planPct" type="number" class="w-full p-2 border border-gray-300 rounded-md text-center"></div>
+                                <div><label class="text-xs text-gray-500 font-medium">Финал %</label><input v-model.number="d.finalPct" type="number" class="w-full p-2 border border-gray-300 rounded-md text-center"></div>
+                            </div>
+                            
+                            <!-- Валидация процентов -->
+                            <div v-if="!isPctValid" class="mt-3 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200 flex items-center gap-2">
+                                <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                <span>Сумма этапов должна быть ровно 100%. Сейчас: <b>{{ sumPct }}%</b></span>
+                            </div>
+                            <!-- Предпросмотр сумм -->
+                            <div v-else-if="d.price" class="mt-3 p-3 bg-green-50 text-green-800 text-sm rounded-lg border border-green-200">
+                                <b>Расчет сумм:</b> Аванс: {{ formatMoney(advSum) }} ₽ | Этап 2: {{ formatMoney(planSum) }} ₽ | Финал: {{ formatMoney(finalSum) }} ₽
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-4">
+                        <label class="checkbox-label">
+                            <input v-model="d.limitRev" type="checkbox">
+                            <span class="block text-sm font-medium mt-0.5">Лимит бесплатных правок на каждый этап</span>
+                        </label>
+                        <div v-if="d.limitRev">
+                            <select v-model="d.revCount" class="w-full md:w-1/2 p-2 border border-gray-300 rounded-md text-sm outline-none focus:ring-2 focus:ring-black">
+                                <option value="1">1 круг правок (до 15% изменений)</option>
+                                <option value="2">2 круга правок (до 15% изменений)</option>
+                                <option value="3">3 круга правок (до 15% изменений)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label class="checkbox-label p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                            <input v-model="d.penClient" type="checkbox">
+                            <span class="text-sm font-medium">Штраф заказчику за просрочку оплат (0.1% в день)</span>
+                        </label>
+                        <label class="checkbox-label p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                            <input v-model="d.penDesigner" type="checkbox">
+                            <span class="text-sm font-medium">Штраф дизайнеру за срыв сроков сдачи (0.1% в день)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" :disabled="!isPctValid" :class="isPctValid ? 'bg-black hover:bg-gray-800' : 'bg-gray-300 cursor-not-allowed'" class="w-full text-white font-bold py-3.5 px-4 rounded-xl transition text-lg mt-4">
+                    Продолжить (Шаг 2) →
+                </button>
+            </form>
+        </div>
+    </div>
+    </transition>
+
+    <!-- ШАГ 2: ДАННЫЕ ЗАКАЗЧИКА -->
+    <transition name="fade" mode="out-in">
+    <div v-if="step === 2" class="w-full max-w-3xl bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden no-print">
+        <div class="p-6 md:p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold">Шаг 2: Заполнение Заказчиком</h2>
+                <button @click="step = 1" class="text-sm text-gray-500 hover:text-black bg-gray-100 px-3 py-1.5 rounded-lg">← Назад</button>
+            </div>
+
+            <!-- Карточка согласованных условий -->
+            <div class="mb-8 p-5 bg-gradient-to-br from-gray-900 to-black text-white rounded-xl shadow-lg border border-gray-800">
+                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Предварительные условия проекта</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                    <div>
+                        <span class="block text-gray-400 mb-1">Общая стоимость</span>
+                        <span class="text-xl font-bold">{{ d.price ? formatMoney(d.price) + ' руб.' : 'Не указана' }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-gray-400 mb-1">Схема оплаты</span>
+                        <span class="font-medium">{{ d.splitPayment ? `Аванс ${d.advPct}% / ${d.planPct}% / ${d.finalPct}%` : '100% предоплата' }}</span>
+                    </div>
+                    <div>
+                        <span class="block text-gray-400 mb-1">Условия правок</span>
+                        <span class="font-medium">{{ d.limitRev ? `${d.revCount} круга на этап` : 'Не ограничены' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <form @submit.prevent="step = 3" class="space-y-6">
+                <!-- Реквизиты клиента -->
+                <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Данные Заказчика и Объекта</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">ФИО Заказчика</label><input v-model="c.name" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                    <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Паспорт (серия, номер, кем выдан, код)</label><input v-model="c.passport" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                    <div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Адрес регистрации (по паспорту)</label><input v-model="c.address" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                    
+                    <div class="md:col-span-2 mt-4"><label class="block text-sm font-medium mb-1">Точный адрес объекта проектирования</label><input v-model="c.objAddress" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none" placeholder="г. Москва, ул. Примерная, д. 1, кв. 1"></div>
+                    <div><label class="block text-sm font-medium mb-1">Общая площадь объекта (кв.м)</label><input v-model="c.objArea" type="number" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                    <div><label class="block text-sm font-medium mb-1">Телефон и Email для связи</label><input v-model="c.contact" type="text" required class="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black outline-none"></div>
+                </div>
+
+                <hr class="border-gray-100">
+
+                <!-- Выбор клиента -->
+                <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-2">Согласия и технические детали</h3>
+                <div class="space-y-3">
+                    <label class="checkbox-label p-4 bg-gray-50 border border-gray-200 rounded-xl transition hover:bg-gray-100">
+                        <input v-model="c.allowPortf" type="checkbox">
+                        <span class="text-sm font-medium">Я даю согласие на публикацию 3D-визуализаций и фото готового интерьера в портфолио дизайнера (без указания точного адреса).</span>
+                    </label>
+                    <label class="checkbox-label p-4 bg-gray-50 border border-gray-200 rounded-xl transition hover:bg-gray-100">
+                        <input v-model="c.needsMeas" type="checkbox">
+                        <span class="text-sm font-medium">Мне требуется физический выезд Исполнителя на объект для проведения обмерных работ (включено в стоимость этапа).</span>
+                    </label>
+                    <label class="checkbox-label p-4 bg-gray-50 border border-gray-200 rounded-xl transition hover:bg-gray-100">
+                        <input v-model="c.eDocs" type="checkbox">
+                        <span class="text-sm font-medium">Я согласен(на) на юридическую силу переписки в мессенджерах и обмен Актами приемки в электронном виде (скан-копии).</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="w-full bg-black hover:bg-gray-800 text-white font-bold py-3.5 px-4 rounded-xl transition text-lg mt-4 shadow-md">
+                    Создать итоговый документ →
+                </button>
+            </form>
+        </div>
+    </div>
+    </transition>
+
+    <!-- ШАГ 3: ГОТОВЫЙ ДОГОВОР -->
+    <transition name="fade" mode="out-in">
+    <div v-if="step === 3" class="w-full max-w-5xl flex flex-col items-center">
+        
+        <!-- Панель инструментов (не печатается) -->
+        <div class="w-full flex flex-col md:flex-row justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 no-print gap-4 sticky top-4 z-10">
+            <button @click="step = 2" class="text-sm text-gray-600 hover:text-black font-medium bg-gray-100 px-4 py-2 rounded-lg">← Редактировать</button>
+            <div class="flex gap-3 w-full md:w-auto">
+                <button @click="copyText" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 py-2 px-4 rounded-lg text-sm font-medium transition shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Копировать текст
+                </button>
+                <button @click="printDoc" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-black hover:bg-gray-800 text-white py-2 px-6 rounded-lg text-sm font-medium transition shadow-md">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    Сохранить PDF / Печать
+                </button>
+            </div>
+        </div>
+
+        <!-- Тело договора (Формат А4) -->
+        <div class="a4-page relative" id="contract-content">
+            <h1 class="text-center font-bold text-lg mb-1">ДОГОВОР № ___</h1>
+            <h2 class="text-center font-bold mb-6">на разработку дизайн-проекта интерьера</h2>
+            
+            <div class="flex justify-between mb-8">
+                <span>г. _______________</span>
+                <span>«___» ________ 202__ г.</span>
+            </div>
+
+            <!-- Преамбула -->
+            <p class="contract-text">
+                <b>{{ c.name || '[ФИО Заказчика]' }}</b>, паспорт: {{ c.passport || '____________________' }}, зарегистрированный(ая) по адресу: {{ c.address || '____________________' }}, именуемый(ая) в дальнейшем <b>«Заказчик»</b>, с одной стороны, и
+            </p>
+            <p class="contract-text">
+                <b>{{ d.name || '[ФИО Исполнителя 1]' }}</b>, паспорт: {{ d.passport || '____________________' }}, применяющий(ая) специальный налоговый режим «Налог на профессиональный доход» (ИНН {{ d.inn || '___________'}}),
+                <span v-if="d.hasCoDesigner">
+                    и <b>{{ d.name2 || '[ФИО Исполнителя 2]' }}</b>, паспорт: {{ d.passport2 || '____________________' }}, применяющий(ая) специальный налоговый режим «Налог на профессиональный доход» (ИНН {{ d.inn2 || '___________'}}), совместно
+                </span>
+                именуемые(ый) в дальнейшем <b>«Исполнитель»</b>, с другой стороны, совместно именуемые «Стороны», заключили настоящий Договор о нижеследующем:
+            </p>
+
+            <!-- 1. ПРЕДМЕТ ДОГОВОРА -->
+            <div class="contract-section">
+                <h3 class="contract-title">1. ПРЕДМЕТ ДОГОВОРА</h3>
+                <p class="contract-text">1.1. Исполнитель обязуется по заданию Заказчика разработать дизайн-проект интерьера объекта недвижимости, расположенного по адресу: <b>{{ c.objAddress || '[Адрес объекта]' }}</b>, общей площадью ориентировочно <b>{{ c.objArea || '___' }} кв.м.</b> (далее — Объект), а Заказчик обязуется своевременно принимать и оплачивать выполненные работы.</p>
+                <p class="contract-text" v-if="c.needsMeas">1.2. В рамках выполнения работ Исполнитель обязуется лично осуществить выезд на Объект для проведения фактических обмерных работ помещений. Данная услуга включена в общую стоимость Договора.</p>
+                <p class="contract-text" v-else>1.2. Работы выполняются на основе обмерного плана и исходных данных, предоставленных Заказчиком. Исполнитель не несет ответственности за неточности в проекте, возникшие из-за ошибок в предоставленных Заказчиком замерах.</p>
+                <p class="contract-text">1.3. Стилистические, планировочные и технические требования к результату работ определяются в Техническом задании (Приложение №1), утверждаемом Сторонами до начала выполнения работ.</p>
+            </div>
+
+            <!-- 2. ПРАВА И ОБЯЗАННОСТИ СТОРОН -->
+            <div class="contract-section">
+                <h3 class="contract-title">2. ПРАВА И ОБЯЗАННОСТИ СТОРОН</h3>
+                <p class="contract-text"><b>2.1. Исполнитель обязан:</b></p>
+                <p class="contract-text">2.1.1. Выполнить работы качественно, в объеме и в сроки, предусмотренные настоящим Договором и Графиком работ.</p>
+                <p class="contract-text">2.1.2. Немедленно предупредить Заказчика о том, что соблюдение указаний Заказчика грозит негодностью или нарушением прочности/безопасности конструкций Объекта, а также нарушает действующие нормы (СНиП, ГОСТ).</p>
+                <p class="contract-text">2.1.3. В случае применения налога на профессиональный доход формировать и передавать Заказчику чеки в электронном виде или на бумажном носителе при каждом получении денежных средств (согласно ст. 14 ФЗ № 422-ФЗ).</p>
+                
+                <p class="contract-text mt-3"><b>2.2. Заказчик обязан:</b></p>
+                <p class="contract-text">2.2.1. Предоставить Исполнителю беспрепятственный доступ на Объект (в случае необходимости замеров) в согласованное время.</p>
+                <p class="contract-text">2.2.2. В течение 3 (трех) рабочих дней рассматривать, согласовывать или предоставлять мотивированные замечания к промежуточным результатам (этапам) работ.</p>
+                <p class="contract-text">2.2.3. Своевременно оплачивать работу Исполнителя в размерах и в сроки, установленные разделом 4 настоящего Договора.</p>
+            </div>
+
+            <!-- 3. ПОРЯДОК СДАЧИ-ПРИЕМКИ И ПРАВКИ -->
+            <div class="contract-section">
+                <h3 class="contract-title">3. ПОРЯДОК ВЫПОЛНЕНИЯ, СДАЧИ-ПРИЕМКИ РАБОТ И ПРАВКИ</h3>
+                <p class="contract-text">3.1. Работы по настоящему Договору выполняются поэтапно. Перечень этапов, их состав и сроки выполнения фиксируются Сторонами в Графике работ.</p>
+                <p class="contract-text">3.2. По завершении каждого этапа Исполнитель передает Заказчику результаты работ и Акт сдачи-приемки выполненных работ (далее - Акт).</p>
+                <p class="contract-text">3.3. Заказчик обязан в течение 5 (пяти) рабочих дней с момента получения Акта подписать его и вернуть один экземпляр Исполнителю, либо направить письменный мотивированный отказ. <b>В случае отсутствия подписанного Акта или мотивированного отказа в указанный срок, этап работ считается принятым Заказчиком в полном объеме и подлежит оплате.</b></p>
+                
+                <p class="contract-text" v-if="d.limitRev">3.4. <b>Порядок внесения правок:</b> В стоимость каждого этапа включено <b>{{ d.revCount }}</b> круг(а) незначительных правок. Под «незначительными правками» понимаются изменения, не затрагивающие более 15% объема работ утвержденного этапа и не противоречащие утвержденному ранее Техническому заданию. Любые последующие правки, а также кардинальные изменения (смена стилистики, функционального назначения комнат) после их утверждения, оплачиваются Заказчиком дополнительно по отдельному соглашению сторон.</p>
+                <p class="contract-text" v-else>3.4. <b>Порядок внесения правок:</b> Количество правок в рамках первоначально согласованного Сторонами Технического задания не ограничено. Однако кардинальное изменение Технического задания (смена концепции, стиля, назначения помещений) после начала работ расценивается как новая задача и подлежит дополнительной оплате.</p>
+            </div>
+
+            <!-- 4. СТОИМОСТЬ И ПОРЯДОК РАСЧЕТОВ -->
+            <div class="contract-section page-break-avoid">
+                <h3 class="contract-title">4. СТОИМОСТЬ РАБОТ И ПОРЯДОК РАСЧЕТОВ</h3>
+                <p class="contract-text">4.1. Общая стоимость работ по настоящему Договору составляет: <b>{{ d.price ? formatMoney(d.price) : '___________' }} руб.</b> НДС не облагается в связи с применением Исполнителем специального налогового режима (НПД).</p>
+                
+                <div v-if="d.splitPayment">
+                    <p class="contract-text">4.2. Оплата производится поэтапно в следующем порядке:</p>
+                    <ul class="list-disc pl-8 mb-2">
+                        <li><b>Авансовый платеж:</b> {{ d.advPct }}% от общей стоимости, что составляет <b>{{ formatMoney(advSum) }} руб.</b> — выплачивается до начала выполнения работ.</li>
+                        <li><b>Промежуточный платеж:</b> {{ d.planPct }}% от общей стоимости, что составляет <b>{{ formatMoney(planSum) }} руб.</b> — выплачивается после сдачи и утверждения этапа планировочных и стилистических решений.</li>
+                        <li><b>Окончательный расчет:</b> {{ d.finalPct }}% от общей стоимости, что составляет <b>{{ formatMoney(finalSum) }} руб.</b> — выплачивается при подписании итогового Акта сдачи-приемки полного дизайн-проекта.</li>
+                    </ul>
+                </div>
+                <div v-else>
+                    <p class="contract-text">4.2. Оплата по настоящему Договору производится Заказчиком в размере 100% предоплаты до начала выполнения Исполнителем работ.</p>
+                </div>
+                
+                <p class="contract-text">4.3. Оплата производится путем перечисления денежных средств на банковский счет Исполнителя, указанный в разделе 9 настоящего Договора.</p>
+                <p class="contract-text" v-if="d.hasCoDesigner">4.4. Заказчик исполняет свое обязательство по оплате в полном объеме путем перечисления денежных средств на счет Основного Исполнителя (Исполнителя 1), указанный в реквизитах, если иное не согласовано Сторонами дополнительно. Внутренние взаиморасчеты Исполнители осуществляют самостоятельно.</p>
+            </div>
+            
+            <!-- 5. АВТОРСКИЕ ПРАВА -->
+            <div class="contract-section page-break-avoid">
+                <h3 class="contract-title">5. ИНТЕЛЛЕКТУАЛЬНАЯ СОБСТВЕННОСТЬ И КОНФИДЕНЦИАЛЬНОСТЬ</h3>
+                <p class="contract-text">5.1. Исключительные имущественные права на результаты работ (дизайн-проект) переходят к Заказчику в полном объеме в момент подписания итогового Акта сдачи-приемки и при условии 100% оплаты.</p>
+                <p class="contract-text" v-if="c.allowPortf">5.2. Исполнитель сохраняет за собой право авторства на дизайн-проект. Заказчик предоставляет Исполнителю безусловное согласие на использование визуализаций, чертежей и фотографий реализованного Объекта в профессиональном портфолио, на персональных сайтах, в социальных сетях, а также на участие с проектом в профильных выставках и конкурсах, при условии неразглашения точного адреса Объекта и персональных данных Заказчика.</p>
+                <p class="contract-text" v-else>5.2. Исполнитель обязуется соблюдать строгую конфиденциальность. Исполнитель не имеет права публиковать результаты работ (визуализации, фото, чертежи) в портфолио, социальных сетях или передавать их третьим лицам без предварительного письменного согласия Заказчика.</p>
+            </div>
+
+            <!-- 6. ОТВЕТСТВЕННОСТЬ И ФОРС-МАЖОР -->
+            <div class="contract-section page-break-avoid">
+                <h3 class="contract-title">6. ОТВЕТСТВЕННОСТЬ СТОРОН И ФОРС-МАЖОР</h3>
+                <p class="contract-text" v-if="d.penDesigner">6.1. В случае нарушения сроков сдачи этапа работ по вине Исполнителя, Заказчик вправе потребовать уплату неустойки (пени) в размере 0,1% от стоимости просроченного этапа за каждый день просрочки, но не более 10% от стоимости этапа.</p>
+                <p class="contract-text" v-if="d.penClient">6.2. В случае просрочки оплаты Заказчиком любого из платежей, Исполнитель вправе потребовать уплату неустойки (пени) в размере 0,1% от суммы задолженности за каждый день просрочки, а также приостановить выполнение работ до погашения задолженности. При этом сроки выполнения работ соразмерно сдвигаются.</p>
+                <p class="contract-text">6.3. Стороны освобождаются от ответственности за частичное или полное неисполнение обязательств при наступлении обстоятельств непреодолимой силы (форс-мажор).</p>
+            </div>
+
+            <!-- 7. РАСТОРЖЕНИЕ ДОГОВОРА -->
+            <div class="contract-section page-break-avoid">
+                <h3 class="contract-title">7. СРОК ДЕЙСТВИЯ И ПОРЯДОК РАСТОРЖЕНИЯ ДОГОВОРА</h3>
+                <p class="contract-text">7.1. Настоящий Договор вступает в силу с момента его подписания обеими Сторонами (либо с момента поступления авансового платежа на счет Исполнителя) и действует до полного исполнения Сторонами своих обязательств.</p>
+                <p class="contract-text">7.2. Заказчик вправе в любое время отказаться от исполнения настоящего Договора, письменно уведомив об этом Исполнителя не менее чем за 5 (пять) дней. В этом случае Заказчик обязан оплатить Исполнителю часть установленной цены пропорционально части работы, выполненной до получения извещения об отказе.</p>
+            </div>
+
+            <!-- 8. ПРОЧИЕ УСЛОВИЯ -->
+            <div class="contract-section page-break-avoid">
+                <h3 class="contract-title">8. ПРОЧИЕ УСЛОВИЯ И РАЗРЕШЕНИЕ СПОРОВ</h3>
+                <p class="contract-text">8.1. Все споры и разногласия решаются путем переговоров. Обязателен досудебный претензионный порядок. Срок ответа на претензию — 10 (десять) календарных дней.</p>
+                <p class="contract-text">8.2. В случае недостижения согласия спор передается на рассмотрение в суд в соответствии с действующим законодательством РФ.</p>
+                <p class="contract-text" v-if="c.eDocs">8.3. Стороны безоговорочно признают юридическую силу переписки, согласования этапов работ, ТЗ и обмена электронными скан-копиями документов (включая Акты сдачи-приемки) по электронной почте и в мессенджерах по контактам, указанным в разделе 9. Такие документы имеют силу оригиналов до момента обмена бумажными версиями.</p>
+            </div>
+
+            <!-- 9. РЕКВИЗИТЫ И ПОДПИСИ -->
+            <div class="contract-section mt-10 page-break-avoid">
+                <h3 class="contract-title text-center mb-6">9. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН</h3>
+                <div class="grid grid-cols-2 gap-x-12 gap-y-8 text-[10pt] border-t-2 border-gray-900 pt-6">
+                    
+                    <!-- Блок Заказчика -->
+                    <div>
+                        <h4 class="font-bold mb-3 uppercase">ЗАКАЗЧИК:</h4>
+                        <p class="mb-1"><b>ФИО:</b> {{ c.name }}</p>
+                        <p class="mb-1"><b>Паспорт:</b> {{ c.passport }}</p>
+                        <p class="mb-1"><b>Адрес регистрации:</b> {{ c.address }}</p>
+                        <p class="mb-1"><b>Контактный тел/email:</b> {{ c.contact }}</p>
+                        <div class="mt-12 border-t border-black pt-2 w-full text-center">
+                            <span class="text-xs text-gray-500">Подпись / Расшифровка</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Блок Исполнителя 1 -->
+                    <div>
+                        <h4 class="font-bold mb-3 uppercase">ИСПОЛНИТЕЛЬ 1:</h4>
+                        <p class="mb-1"><b>ФИО:</b> {{ d.name }}</p>
+                        <p class="mb-1"><b>ИНН (НПД):</b> {{ d.inn }}</p>
+                        <p class="mb-1"><b>Паспорт:</b> {{ d.passport }}</p>
+                        <p class="mb-1"><b>Р/С:</b> {{ d.bankAccount }}</p>
+                        <p class="mb-1"><b>БИК Банка:</b> {{ d.bankBik }}</p>
+                        <div class="mt-8 border-t border-black pt-2 w-full text-center">
+                            <span class="text-xs text-gray-500">Подпись / Расшифровка</span>
+                        </div>
+                    </div>
+
+                    <!-- Блок Исполнителя 2 (если есть) -->
+                    <div v-if="d.hasCoDesigner" class="col-start-2">
+                        <h4 class="font-bold mb-3 uppercase">ИСПОЛНИТЕЛЬ 2:</h4>
+                        <p class="mb-1"><b>ФИО:</b> {{ d.name2 }}</p>
+                        <p class="mb-1"><b>ИНН (НПД):</b> {{ d.inn2 }}</p>
+                        <p class="mb-1"><b>Паспорт:</b> {{ d.passport2 }}</p>
+                        <div class="mt-8 border-t border-black pt-2 w-full text-center">
+                            <span class="text-xs text-gray-500">Подпись / Расшифровка</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    </transition>
+</div>
+
+<script>
+    const { createApp, ref, reactive, computed } = Vue;
+
+    createApp({
+        setup() {
+            // Текущий шаг
+            const step = ref(1);
+
+            // Данные Дизайнеров
+            const d = reactive({
+                name: '', inn: '', passport: '', bankAccount: '', bankBik: '',
+                hasCoDesigner: false, // Флажок второго дизайнера
+                name2: '', inn2: '', passport2: '', 
+                price: null, splitPayment: true, advPct: 30, planPct: 40, finalPct: 30,
+                limitRev: true, revCount: 2, penClient: true, penDesigner: true
+            });
+
+            // Данные Заказчика
+            const c = reactive({
+                name: '', passport: '', address: '', objAddress: '', objArea: null, contact: '',
+                allowPortf: true, needsMeas: false, eDocs: true
+            });
+
+            // ВАЛИДАЦИЯ И РАСЧЕТЫ
+            // Сумма процентов
+            const sumPct = computed(() => d.advPct + d.planPct + d.finalPct);
+            // Проверка, что проценты равны 100
+            const isPctValid = computed(() => !d.splitPayment || sumPct.value === 100);
+
+            // Расчет сумм каждого этапа
+            const advSum = computed(() => Math.round((d.price * d.advPct) / 100) || 0);
+            const planSum = computed(() => Math.round((d.price * d.planPct) / 100) || 0);
+            const finalSum = computed(() => Math.round((d.price * d.finalPct) / 100) || 0);
+
+            // Форматирование денег (150000 -> 150 000)
+            const formatMoney = (val) => {
+                if (!val) return '0';
+                return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+            };
+
+            // Переход на 2 шаг (с проверкой)
+            const goToStep2 = () => {
+                if (isPctValid.value) step.value = 2;
+            };
+
+            // ФУНКЦИИ КНОПОК
+            const copyText = () => {
+                const text = document.getElementById('contract-content').innerText;
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Текст скопирован в буфер обмена! Вы можете вставить его в Word или Google Docs.');
+                });
+            };
+
+            const printDoc = () => {
+                window.print();
+            };
+
+            return {
+                step, d, c, 
+                sumPct, isPctValid, advSum, planSum, finalSum, formatMoney,
+                goToStep2, copyText, printDoc
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
